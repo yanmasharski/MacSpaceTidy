@@ -13,6 +13,8 @@ public struct Mover: Sendable {
     /// Keep this much more free space than the folder needs.
     public static let FREE_SPACE_FACTOR = 1.1
     public static let SHARED_USERS_FOLDER = "/Users/Shared"
+    /// Homebrew stops updating when its folder is a link, so it is never moved.
+    public static let HOMEBREW_FOLDERS = ["/opt/homebrew", "/usr/local/Homebrew"]
     private static let DITTO = "/usr/bin/ditto"
     private static let COPY_TIMEOUT_SECONDS = 12.0 * 60 * 60
 
@@ -46,6 +48,9 @@ public struct Mover: Sendable {
         let source = item.path
         guard item.action == .move else {
             return "This item cannot be moved."
+        }
+        if Mover.HOMEBREW_FOLDERS.contains(where: { PathTools.isSameOrInside(source, folder: $0) }) {
+            return "Homebrew cannot be moved: it stops updating when its folder is a link."
         }
         guard PathTools.isSameOrInside(source, folder: options.home) || PathTools.isSameOrInside(source, folder: Mover.SHARED_USERS_FOLDER) else {
             return "Only folders in your home folder or /Users/Shared can be moved. Others are read before external disks connect."

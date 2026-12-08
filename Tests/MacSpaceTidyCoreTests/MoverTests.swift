@@ -57,6 +57,18 @@ struct MoverTests {
         #expect(MoveJournal.read(from: fixture.options.journalPath).map(\.kind) == [MoveJournal.KIND_MOVE])
     }
 
+    @Test func neverMovesHomebrew() throws {
+        let fixture = try Fixture()
+        defer { fixture.temp.remove() }
+        let item = ScanItem(
+            path: "/opt/homebrew/Cellar", title: "Cellar", catalogId: nil, category: .apps, action: .move, risk: .low,
+            checkedByDefault: false, needsAdmin: false, ownerApps: [], reason: "test",
+            size: FolderSize.measure(path: fixture.source), linkTarget: nil
+        )
+
+        #expect(fixture.mover().moveRefusal(item, diskRoot: fixture.diskRoot)?.hasPrefix("Homebrew cannot be moved") == true)
+    }
+
     @Test func refusesWhenDestinationExistsOrPathIsProtected() throws {
         let fixture = try Fixture()
         defer { fixture.temp.remove() }
